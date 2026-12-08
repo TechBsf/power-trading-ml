@@ -20,24 +20,27 @@ API = "https://api.energy-charts.info"
 TZ = "Europe/Paris"
 
 
-def _get(endpoint: str, params: dict, retries: int = 4) -> dict:
+def _get(endpoint: str, params: dict, retries: int = 8) -> dict:
+    """GET with polite pacing and back-off on HTTP 429 (the public API is rate limited)."""
     for attempt in range(retries):
-        r = requests.get(f"{API}/{endpoint}", params=params, timeout=60)
+        r = requests.get(f"{API}/{endpoint}", params=params, timeout=120)
         if r.status_code == 200:
-            time.sleep(0.5)  # be polite with the public API
+            time.sleep(3)
             return r.json()
-        time.sleep(2**attempt)
+        wait = float(r.headers.get("Retry-After", 0) or 0) or 10 * 2**attempt
+        time.sleep(min(wait, 300))
     r.raise_for_status()
     return {}
 
 
-def _months(start: str, end: str) -> list[tuple[str, str]]:
-    edges = pd.date_range(pd.Timestamp(start).replace(day=1), pd.Timestamp(end), freq="MS")
-    out = []
-    for i, s in enumerate(edges):
-        e = edges[i + 1] if i + 1 < len(edges) else pd.Timestamp(end)
-        out.append((s.strftime("%Y-%m-%d"), e.strftime("%Y-%m-%d")))  # overlap is de-duplicated
-    return out
+def _chunks(start: str, end: str) -> list[tuple[str, str]]:
+    """Quarterly request windows (overlaps are de-duplicated afterwards)."""
+    edges = list(pd.date_range(pd.Timestamp(start), pd.Timestamp(end), freq="QS"))
+    if not edges or edges[0] > pd.Timestamp(start):
+        edges.insert(0, pd.Timestamp(start))
+    edges.append(pd.Timestamp(end))
+    pairs = zip(edges[:-1], edges[1:], strict=True)
+    return [(a.strftime("%Y-%m-%d"), b.strftime("%Y-%m-%d")) for a, b in pairs if b > a]
 
 
 def _to_hourly(index_s: list[int], values: list) -> pd.Series:
@@ -48,7 +51,7 @@ def _to_hourly(index_s: list[int], values: list) -> pd.Series:
 
 def fetch_prices(start: str, end: str) -> pd.Series:
     parts = []
-    for s, e in _months(start, end):
+    for s, e in _chunks(start, end):
         js = _get("price", {"bzn": "FR", "start": s, "end": e})
         parts.append(_to_hourly(js["unix_seconds"], js["price"]))
     out = pd.concat(parts)
@@ -70,7 +73,7 @@ def fetch_fundamentals(start: str, end: str) -> pd.DataFrame:
         return None
 
     frames = []
-    for s, e in _months(start, end):
+    for s, e in _chunks(start, end):
         js = _get("public_power", {"country": "fr", "start": s, "end": e})
         cols: dict[str, pd.Series] = {}
         for pt in js.get("production_types", []):
