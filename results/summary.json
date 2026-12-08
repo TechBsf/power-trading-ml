@@ -1,0 +1,104 @@
+{
+  "data": {
+    "start": "2024-01-01 00:00:00+01:00",
+    "end": "2026-12-08 23:00:00+01:00",
+    "hours": 25541
+  },
+  "point": {
+    "naive": {
+      "MAE": 26.5776,
+      "RMSE": 40.0856,
+      "sMAPE_%": 64.4168,
+      "rMAE": 1.0,
+      "DM_pvalue_vs_naive": NaN
+    },
+    "lear": {
+      "MAE": 21.4503,
+      "RMSE": 36.4156,
+      "sMAPE_%": 50.0917,
+      "rMAE": 0.8071,
+      "DM_pvalue_vs_naive": 0.0
+    },
+    "lgbm": {
+      "MAE": 18.965,
+      "RMSE": 29.5553,
+      "sMAPE_%": 48.2047,
+      "rMAE": 0.7136,
+      "DM_pvalue_vs_naive": 0.0
+    },
+    "mlp": {
+      "MAE": 16.7901,
+      "RMSE": 24.9738,
+      "sMAPE_%": 46.5494,
+      "rMAE": 0.6317,
+      "DM_pvalue_vs_naive": 0.0
+    },
+    "ensemble": {
+      "MAE": 16.1585,
+      "RMSE": 23.5,
+      "sMAPE_%": 45.7454,
+      "rMAE": 0.608,
+      "DM_pvalue_vs_naive": 0.0
+    }
+  },
+  "probabilistic": {
+    "pinball_q10": 4.172896681106312,
+    "pinball_q50": 9.482769744830732,
+    "pinball_q90": 4.582775539200507,
+    "coverage_80": 0.7554128655886614,
+    "mean_width_80_eur": 51.17493302519748
+  },
+  "battery": {
+    "spec": {
+      "power_mw": 1.0,
+      "energy_mwh": 2.0,
+      "eta_charge": 0.94,
+      "eta_discharge": 0.94,
+      "soc0": 0.5,
+      "max_cycles_per_day": 1.0,
+      "degradation_eur_per_mwh": 5.0
+    },
+    "strategies": {
+      "perfect_foresight": {
+        "total_pnl_eur": 155433.49531782407,
+        "mean_daily_pnl_eur": 145.81003313116705,
+        "sharpe_annualised": 29.449851101960213,
+        "max_drawdown_eur": 0.0,
+        "var95_daily_eur": 35.66027087380683,
+        "cvar95_daily_eur": 26.891953959932874,
+        "hit_rate": 0.99906191369606,
+        "capture_ratio_vs_perfect_foresight": 1.0
+      },
+      "naive": {
+        "total_pnl_eur": 125858.43751789958,
+        "mean_daily_pnl_eur": 118.06607647082512,
+        "sharpe_annualised": 24.20443992438178,
+        "max_drawdown_eur": -40.23523007531185,
+        "var95_daily_eur": 12.033524995175004,
+        "cvar95_daily_eur": -1.8404046394719917,
+        "hit_rate": 0.974671669793621,
+        "capture_ratio_vs_perfect_foresight": 0.809725325037241
+      },
+      "lgbm": {
+        "total_pnl_eur": 130900.30552805855,
+        "mean_daily_pnl_eur": 122.79578379742829,
+        "sharpe_annualised": 26.650560340027585,
+        "max_drawdown_eur": -158.748490353144,
+        "var95_daily_eur": 19.92749033648748,
+        "cvar95_daily_eur": 6.991940202867035,
+        "hit_rate": 0.9896810506566605,
+        "capture_ratio_vs_perfect_foresight": 0.8421627864727544
+      },
+      "ensemble": {
+        "total_pnl_eur": 139072.2261213543,
+        "mean_daily_pnl_eur": 130.46175058288395,
+        "sharpe_annualised": 26.955141663502296,
+        "max_drawdown_eur": -4.58296287739995,
+        "var95_daily_eur": 24.89793317376497,
+        "cvar95_daily_eur": 13.07286534643389,
+        "hit_rate": 0.9962476547842402,
+        "capture_ratio_vs_perfect_foresight": 0.8947378159191819
+      }
+    }
+  }
+}

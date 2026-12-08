@@ -24,7 +24,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dl = ["torch>=2.2"]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "matplotlib>=3.8"]
 
 [project.scripts]
 ptml = "ptml.cli:main"
