@@ -14,11 +14,13 @@ def walk_forward(
     df: pd.DataFrame,
     test_start: str,
     test_end: str | None = None,
-    train_days: int = 3 * 365,
+    train_days: dict[str, int] | None = None,
     calib_days: int = 60,
     models: tuple[str, ...] = ("lear", "lgbm", "mlp"),
     verbose: bool = True,
 ) -> pd.DataFrame:
+    windows = {"lear": 365, "lgbm": 3 * 365, "mlp": 3 * 365}
+    windows.update(train_days or {})
     X = build_features(df)
     # drop a fundamental that the source did not publish for most of the history
     X = X.loc[:, X.loc[X.index >= pd.Timestamp(test_start, tz=df.index.tz)].notna().mean() > 0.8]
@@ -32,14 +34,20 @@ def walk_forward(
     months = pd.date_range(pd.Timestamp(test_start, tz=tz), end, freq="MS")
     for m0 in months:
         m1 = m0 + pd.offsets.MonthBegin(1)
-        tr = ok & (df.index < m0) & (df.index >= m0 - pd.Timedelta(days=train_days))
+        past = ok & (df.index < m0)
         te = ok & (df.index >= m0) & (df.index < m1) & (df.index <= end)
         if not te.any():
             continue
+
+        def window(name: str, past=past, m0=m0):
+            return past & (df.index >= m0 - pd.Timedelta(days=windows[name]))
+
+        tr = window("lgbm")
         cal = tr & (df.index >= m0 - pd.Timedelta(days=calib_days))
         fit = tr & ~cal
         if "lear" in models:
-            out.loc[te, "lear"] = LEAR().fit(X[tr], y[tr]).predict(X[te])
+            w = window("lear")
+            out.loc[te, "lear"] = LEAR().fit(X[w], y[w]).predict(X[te])
         if "lgbm" in models:
             g = GBM().fit(X[fit], y[fit])
             out.loc[te, "lgbm"] = g.predict(X[te])
@@ -47,7 +55,8 @@ def walk_forward(
             for col in q:
                 out.loc[te, col] = q[col].to_numpy()
         if "mlp" in models:
-            out.loc[te, "mlp"] = MLP().fit(X[tr], y[tr]).predict(X[te])
+            w = window("mlp")
+            out.loc[te, "mlp"] = MLP().fit(X[w], y[w]).predict(X[te])
         if verbose:
             print(f"{m0:%Y-%m} trained on {int(tr.sum())} h, tested on {int(te.sum())} h", flush=True)
     present = [m for m in models if m in out]

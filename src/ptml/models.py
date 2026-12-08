@@ -20,12 +20,16 @@ class AsinhScaler:
     def fit(self, y: np.ndarray) -> AsinhScaler:
         self.med = float(np.median(y))
         self.mad = float(np.median(np.abs(y - self.med))) or 1.0
+        z = self.transform(y)
+        self.zmin, self.zmax = float(z.min()), float(z.max())
         return self
 
     def transform(self, y: np.ndarray) -> np.ndarray:
         return np.arcsinh((y - self.med) / self.mad)
 
     def inverse(self, z: np.ndarray) -> np.ndarray:
+        # clip to a slightly widened training range: sinh explodes on extrapolation
+        z = np.clip(z, self.zmin - 0.5, self.zmax + 0.5)
         return np.sinh(z) * self.mad + self.med
 
 

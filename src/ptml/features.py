@@ -3,7 +3,9 @@
 The day-ahead auction for delivery day D closes at 12:00 on D-1. At that time:
 - every price of D-1 is known (cleared on D-2), so price lags >= 24 h are safe;
 - realised load / wind / solar are only known up to the morning of D-1, so fundamentals are
-  lagged by >= 48 h.
+  lagged by >= 48 h;
+- the TSO day-ahead forecasts of load, solar and wind for day D are published, so they are
+  used for the delivery hour itself (columns *_fc).
 `tests/test_features.py` checks this contract by perturbing the future.
 """
 
@@ -40,6 +42,9 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     X["price_d1_max"] = last_day.max()
     X["price_w1_std"] = p.shift(24).rolling(168, min_periods=48).std()
 
+    # full 24-hour price profile of D-1 (known at gate closure), as in LEAR / DNN EPF models
+    X = X.join(_previous_day_profile(p))
+
     for col in FUNDAMENTALS:
         if col in df:
             for lag in FUND_LAGS:
@@ -48,7 +53,29 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         resid = df["load"] - df["wind"] - df["solar"]
         X["residual_load_lag48"] = resid.shift(48)
         X["residual_load_lag168"] = resid.shift(168)
+    # day-ahead TSO forecasts for the delivery hour itself: published before gate closure
+    if {"load_fc", "solar_fc", "wind_fc"} <= set(df.columns):
+        X["load_fc"] = df["load_fc"]
+        X["solar_fc"] = df["solar_fc"]
+        X["wind_fc"] = df["wind_fc"]
+        X["residual_fc"] = df["load_fc"] - df["solar_fc"] - df["wind_fc"]
+        X["residual_fc_change_d1"] = X["residual_fc"] - X["residual_fc"].shift(24)
+        daily = X["residual_fc"].groupby(df.index.date).transform("mean")
+        X["residual_fc_daily_mean"] = daily
     return X
+
+
+def _previous_day_profile(p: pd.Series) -> pd.DataFrame:
+    local = pd.DataFrame({"y": p.to_numpy(), "date": p.index.date, "hour": p.index.hour}, index=p.index)
+    daily = local.pivot_table(index="date", columns="hour", values="y", aggfunc="mean")
+    daily = daily.reindex(columns=range(24)).ffill(axis=1).bfill(axis=1)
+    daily.index = pd.to_datetime(daily.index)
+    prev = daily.shift(1, freq="D")  # the profile of D-1, indexed by D
+    prev.columns = [f"price_d1_h{h:02d}" for h in range(24)]
+    keys = pd.to_datetime(pd.Series(p.index.date, index=p.index))
+    out = prev.reindex(keys.to_numpy())
+    out.index = p.index
+    return out
 
 
 def naive_forecast(df: pd.DataFrame) -> pd.Series:

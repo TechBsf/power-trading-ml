@@ -87,11 +87,31 @@ def fetch_fundamentals(start: str, end: str) -> pd.DataFrame:
     return out[~out.index.duplicated()]
 
 
+FORECASTS = {"load_fc": "load", "solar_fc": "solar", "wind_fc": "wind_onshore"}
+
+
+def fetch_forecasts(start: str, end: str) -> pd.DataFrame:
+    """Day-ahead TSO forecasts of load, solar and onshore wind (published before gate closure)."""
+    cols = {}
+    for col, production_type in FORECASTS.items():
+        parts = []
+        for s, e in _chunks(start, end):
+            js = _get("public_power_forecast", {"country": "fr", "production_type": production_type,
+                                                "forecast_type": "day-ahead", "start": s, "end": e})
+            if js.get("forecast_values"):
+                parts.append(_to_hourly(js["unix_seconds"], js["forecast_values"]))
+        if parts:
+            ser = pd.concat(parts)
+            cols[col] = ser[~ser.index.duplicated()]
+    return pd.DataFrame(cols)
+
+
 def load_dataset(start: str, end: str, cache: str | Path = "data/fr_hourly.parquet") -> pd.DataFrame:
     cache = Path(cache)
     if cache.exists():
         return pd.read_parquet(cache)
-    df = pd.concat([fetch_prices(start, end), fetch_fundamentals(start, end)], axis=1)
+    df = pd.concat([fetch_prices(start, end), fetch_fundamentals(start, end),
+                    fetch_forecasts(start, end)], axis=1)
     df.index = df.index.tz_convert(TZ)
     df = df.sort_index()
     cache.parent.mkdir(parents=True, exist_ok=True)
@@ -118,6 +138,9 @@ def synthetic_dataset(days: int = 400, seed: int = 0) -> pd.DataFrame:
     price += 15 * np.sin(np.pi * (h - 6) / 14) * (h > 6) - 10 * weekend
     return pd.DataFrame(
         {"price": price, "load": load + rng.normal(0, 800, len(idx)), "wind": wind,
-         "solar": solar, "nuclear": nuclear},
+         "solar": solar, "nuclear": nuclear,
+         "load_fc": load + rng.normal(0, 1500, len(idx)),
+         "solar_fc": solar * rng.normal(1, 0.1, len(idx)),
+         "wind_fc": wind * rng.normal(1, 0.15, len(idx))},
         index=idx,
     )

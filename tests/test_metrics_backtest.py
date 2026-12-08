@@ -22,7 +22,7 @@ def test_dm_detects_better_forecast():
 
 
 def test_walk_forward_end_to_end(df):
-    pred = walk_forward(df, "2023-06-01", "2023-07-31", train_days=120, calib_days=20,
+    pred = walk_forward(df, "2023-06-01", "2023-07-31", train_days={"lear": 120, "lgbm": 120}, calib_days=20,
                         models=("lear", "lgbm"), verbose=False)
     assert pred.index.min() >= pd.Timestamp("2023-06-01", tz=df.index.tz)
     s = score(pred)
