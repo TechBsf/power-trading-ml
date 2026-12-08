@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ptml"
+version = "0.1.0"
+description = "Day-ahead electricity price forecasting (ML/DL, probabilistic) and MILP battery arbitrage backtesting for the French power market."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Abdelhadi Bousfiha" }]
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "scikit-learn>=1.4",
+  "lightgbm>=4.3",
+  "scipy>=1.11",
+  "pulp>=2.8,<3",
+  "holidays>=0.50",
+  "requests>=2.31",
+  "pyarrow>=15",
+]
+
+[project.optional-dependencies]
+dl = ["torch>=2.2"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+ptml = "ptml.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "NPY"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

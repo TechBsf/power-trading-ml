@@ -1,0 +1,33 @@
+name: Backtest on real data
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_start:
+        description: "First month of the out-of-sample period"
+        default: "2024-01-01"
+  schedule:
+    - cron: "0 6 1 * *" # monthly refresh
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+      - name: Fetch data and run walk-forward backtest
+        run: ptml run --start 2019-01-01 --test-start "${{ inputs.test_start || '2024-01-01' }}" --out results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            results/
+            data/fr_hourly.parquet
