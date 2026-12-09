@@ -12,6 +12,29 @@
 
 Everything is plain Python, tested (pytest) and runs in CI. The real-data backtest is reproducible with one command from public data.
 
+## At a glance
+
+| | |
+|---|---|
+| **Result** | Out-of-sample over 25,541 hours (Jan 2024 – Dec 2026): the ensemble cuts MAE by **39 %** vs the naive benchmark (Diebold-Mariano p < 0.001). A 1 MW / 2 MWh battery scheduled on it captures **89.5 %** of the perfect-foresight P&L, **+13.2 k€** over a schedule built on the naive forecast. |
+| **Try it** | `pip install -e ".[dev]"` then `pytest -q` and `ptml run --synthetic --test-start 2023-10-01` (offline), see [Reproduce](#reproduce) for real data |
+| **Stack** | Python, pandas, scikit-learn (Lasso), LightGBM, PyTorch, conformal prediction, PuLP / CBC (MILP), pytest, GitHub Actions |
+
+```mermaid
+flowchart LR
+    D[Public data<br/>EPEX prices, load, RES,<br/>TSO forecasts] --> F[Leakage-safe features<br/>gate closure D-1 12:00]
+    F --> M[LEAR · LightGBM · MLP<br/>+ ensemble, quantiles<br/>+ conformal calibration]
+    M --> B[MILP battery schedule<br/>on the forecast only]
+    B --> S[Settlement at realised prices<br/>P&L, VaR, CVaR, drawdown]
+    M --> E[Walk-forward scores<br/>MAE, pinball, DM test]
+```
+
+**What it shows**
+
+- **Forecasting discipline**: walk-forward backtest with monthly recalibration, a no-look-ahead test, significance testing instead of a single error number.
+- **Decision value, not only accuracy**: forecasts are judged by the money an optimised asset makes with them, settled at realised prices, with risk metrics.
+- **Uncertainty**: calibrated P10 / P50 / P90 forecasts, with the measured coverage gap reported, not hidden.
+
 ## Results (out-of-sample, 1 Jan 2024 – 8 Dec 2026, 25,541 hours)
 
 Monthly recalibration, no look-ahead (see [Leakage control](#leakage-control)).
